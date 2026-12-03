@@ -11,7 +11,7 @@ on:
       - 'sw.js'
       - '.github/workflows/android.yml'
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: aurebench-android-${{ github.ref }}
   cancel-in-progress: true
@@ -25,8 +25,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
-      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Prepare Android SDK
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
@@ -39,6 +41,14 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: AureBench-V10-APK
+          name: AureBench-V11-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      - name: Publish downloadable APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk AureBench-V11.apk
+          gh release view v11.0 >/dev/null 2>&1 || gh release create v11.0 --title "AureBench V11" --notes "APK de teste Android. Editor offline." --target "$GITHUB_SHA"
+          gh release upload v11.0 AureBench-V11.apk --clobber
