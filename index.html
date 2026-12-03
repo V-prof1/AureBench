@@ -15,7 +15,7 @@
 @media(max-width:360px) and (orientation:portrait){.scene-label{letter-spacing:.3px;font-size:9px}.scenehead{gap:3px}.scenehead button{width:31px}.top #save{padding:5px}.tabs button{font-size:11px}.work:has(.panel:not(.collapsed)) .views button{width:38px}}
 
 /* AureBench 04: viewport-first layout */
-#gpuViewport{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#viewport{position:relative;z-index:1}
+#gpuViewport[hidden]{display:none}#gpuViewport{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#viewport{position:relative;z-index:1}
 .view>.scenehead,.view>.overlay,.view>.views,.view>.zoomstack,.view>.selectionbar{z-index:3}
 #refLayer{position:absolute;inset:0;overflow:hidden;pointer-events:none;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 42%,#293345,#10141d 78%)}
 #refImage{max-width:90%;max-height:90%;object-fit:contain;image-rendering:auto;pointer-events:none}
@@ -319,10 +319,92 @@ $('refToggle').onclick=()=>{if(!model.reference)return;checkpoint();model.refere
 for(let [id,k] of [['refOpacity','opacity'],['refScale','scale'],['refX','x'],['refY','y']]){$(id).onpointerdown=()=>{if(model.reference)checkpoint()};$(id).oninput=()=>{if(model.reference){model.reference[k]=+$(id).value;syncRef()}};$(id).onchange=()=>change()}
 refresh=function(){selectionIds=new Set([...selectionIds].filter(id=>model.cubes.some(c=>c.id===id)));if(!model.cubes.some(c=>c.id===selected))selected=null;v4Refresh();syncRef()};
 const v4Validate=validate;
-validate=function(o){o=v4Validate(o);for(let c of o.cubes){if(!Object.hasOwn(shapes,c.shape))c.shape='cube';if(!Array.isArray(c.pivot)||c.pivot.length!==3||c.pivot.some(x=>!Number.isFinite(x)||Math.abs(x)>2))delete c.pivot;if(!Array.isArray(c.mirror)||c.mirror.length!==3||c.mirror.some(x=>typeof x!=='boolean'))delete c.mirror;if(typeof c.group!=='string')delete c.group}
+validate=function(o){o=v4Validate(o);for(let c of o.cubes){if(!Object.prototype.hasOwnProperty.call(shapes,c.shape))c.shape='cube';if(!Array.isArray(c.pivot)||c.pivot.length!==3||c.pivot.some(x=>!Number.isFinite(x)||Math.abs(x)>2))delete c.pivot;if(!Array.isArray(c.mirror)||c.mirror.length!==3||c.mirror.some(x=>typeof x!=='boolean'))delete c.mirror;if(typeof c.group!=='string')delete c.group}
  o.groups=Array.isArray(o.groups)?o.groups.filter(g=>g&&typeof g.id==='string'&&typeof g.name==='string').slice(0,300):[];
  if(o.reference){let r=o.reference;if(typeof r.data!=='string'||r.data.length>2000000||!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(r.data))delete o.reference;else{r.visible=!!r.visible;r.opacity=clamp(Number(r.opacity)||0,0,1);r.scale=clamp(Number(r.scale)||1,.2,3);r.x=clamp(Number(r.x)||0,-100,100);r.y=clamp(Number(r.y)||0,-100,100)}}
  return o};
+
+
+// GPU renderer, with Canvas 2D fallback and depth-aware picking.
+const gpuCanvas=$('gpuViewport');let gpu=null,gpuFailed=false;
+function createGPU(){
+ const gl=gpuCanvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false,preserveDrawingBuffer:false});if(!gl)return null;
+ const shader=(type,src)=>{let sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh};
+ const p=gl.createProgram();
+ gl.attachShader(p,shader(gl.VERTEX_SHADER,'attribute vec4 aPos;attribute vec2 aUV;attribute vec3 aLight;varying vec2 vUV;varying vec3 vLight;void main(){gl_Position=aPos;vUV=aUV;vLight=aLight;}'));
+ gl.attachShader(p,shader(gl.FRAGMENT_SHADER,'precision mediump float;uniform sampler2D uTex;varying vec2 vUV;varying vec3 vLight;void main(){vec4 c=texture2D(uTex,vUV);gl_FragColor=vec4(c.rgb*vLight,c.a);}'));
+ gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
+ gl.useProgram(p);const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+ for(let [name,size,offset] of [['aPos',4,0],['aUV',2,16],['aLight',3,24]]){let a=gl.getAttribLocation(p,name);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,size,gl.FLOAT,false,36,offset)}
+ gl.uniform1i(gl.getUniformLocation(p,'uTex'),0);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);gl.clearColor(0,0,0,0);
+ const white=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,white);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+ return {gl,p,buffer,white,tex:new Map()};
+}
+try{gpu=createGPU()}catch(e){gpuFailed=true;console.warn('AureBench WebGL fallback',e)}
+gpuCanvas.addEventListener('webglcontextlost',e=>{e.preventDefault();gpu=null;dirty=true});
+gpuCanvas.addEventListener('webglcontextrestored',()=>{try{gpu=createGPU();gpuFailed=false}catch(e){gpu=null;gpuFailed=true}dirty=true});
+function textureFor(img){let {gl,tex}=gpu,t=tex.get(img);if(t)return t;t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);for(let k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);for(let k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);tex.set(img,t);return t}
+function gpuVertex(out,q,uv,light){let w=cam.ortho?1:q.z,near=.08,far=20000,z=cam.ortho?((q.z-near)/(far-near)*2-1):((far+near)/(far-near)*q.z-2*far*near/(far-near));out.push((q.x/W*2-1)*w,(1-q.y/H*2)*w,z,w,...uv,...light)}
+function gridSegments(){let lines=[],step=cam.dist>100?8:cam.dist>45?4:cam.dist<12?1:2,span=step*24,ox=Math.round(cam.target[0]/step)*step,oz=Math.round(cam.target[2]/step)*step;for(let i=-span;i<=span;i+=step){let major=i%(step*4)===0,co=major?'#394352':'#2a313e';lines.push([[ox+i,0,oz-span],[ox+i,0,oz+span],ox+i===0?'#42698a':co],[[ox-span,0,oz+i],[ox+span,0,oz+i],oz+i===0?'#895761':co])}return lines}
+function rgb(hex){return [1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255)}
+function clipLine(a,b){let za=dot(sub(a,cp),forward),zb=dot(sub(b,cp),forward);if(za<.1&&zb<.1)return null;if(za<.1)a=add(a,mul(sub(b,a),(.1-za)/(zb-za)));else if(zb<.1)b=add(b,mul(sub(a,b),(.1-zb)/(za-zb)));let p=project(a),q=project(b);return p&&q?[p,q]:null}
+function renderGPU(faces,grid){
+ const {gl,buffer,white,tex}=gpu;if(gpuCanvas.width!==canvas.width||gpuCanvas.height!==canvas.height){gpuCanvas.width=canvas.width;gpuCanvas.height=canvas.height}gl.viewport(0,0,gpuCanvas.width,gpuCanvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+ const drawBatch=(data,t,mode)=>{if(!data.length)return;gl.bindTexture(gl.TEXTURE_2D,t);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STREAM_DRAW);gl.drawArrays(mode,0,data.length/9)};
+ if(showGrid){let data=[];for(let [a,b,col] of grid){let q=clipLine(a,b);if(q)q.forEach(p=>gpuVertex(data,p,[0,0],rgb(col)))}drawBatch(data,white,gl.LINES)}
+ let batches=new Map();for(let o of faces){let img=getTex(o.c,o.f);let data=batches.get(img);if(!data)batches.set(img,data=[]);const light=[o.shade,o.shade,o.shade];for(let j=1;j<o.q.length-1;j++)for(let i of [0,j,j+1])gpuVertex(data,o.q[i],o.uv[i],light)}
+ for(let [im,data] of batches)drawBatch(data,textureFor(im),gl.TRIANGLES);
+ for(let [im,t] of tex)if(!batches.has(im)){gl.deleteTexture(t);tex.delete(im)}
+}
+function faceDepth(o,x,y){
+ for(let i=1;i<o.q.length-1;i++){let a=o.q[0],b=o.q[i],c=o.q[i+1],d=(b.y-c.y)*(a.x-c.x)+(c.x-b.x)*(a.y-c.y);if(Math.abs(d)<1e-6)continue;let u=((b.y-c.y)*(x-c.x)+(c.x-b.x)*(y-c.y))/d,v=((c.y-a.y)*(x-c.x)+(a.x-c.x)*(y-c.y))/d,w=1-u-v;if(Math.min(u,v,w)<-.0001)continue;return cam.ortho?u*a.z+v*b.z+w*c.z:1/(u/a.z+v/b.z+w/c.z)}return Infinity;
+}
+pick=function(x,y){let best=null,d=Infinity;for(let o of hitFaces){let z=faceDepth(o,x,y);if(z<d){d=z;best=o}}return best};
+draw=function(){
+ dirty=false;ctx.setTransform(D,0,0,D,0,0);ctx.clearRect(0,0,W,H);camera();
+ let grid=showGrid?gridSegments():[],faces=[];
+ for(let c of model.cubes){if(c.hidden)continue;let t=pose?.[c.id]||c;for(let poly of meshFaces(c)){
+  let vv=poly.v.map(v=>worldPoint(v,t)),n=norm(cross(sub(vv[1],vv[0]),sub(vv[2],vv[0]))),center=mul(vv.reduce(add,[0,0,0]),1/vv.length);
+  if(dot(n,cam.ortho?mul(forward,-1):sub(cp,center))<=0)continue;
+  let q=vv.map(project);if(q.some(x=>!x))continue;
+  faces.push({c,f:poly.f,q,uv:poly.uv,z:q.reduce((s,p)=>s+p.z,0)/q.length,shade:clamp(.30+.70*Math.max(0,dot(n,norm([.5,1,.65]))),.38,1)});
+ }}
+ faces.sort((a,b)=>b.z-a.z);hitFaces=faces;
+ let useGPU=!!gpu;
+ if(useGPU)try{renderGPU(faces,grid)}catch(e){console.warn('WebGL fallback',e);gpu=null;gpuFailed=true;useGPU=false}
+ gpuCanvas.hidden=!useGPU;
+ if(!useGPU){for(let [a,b,col] of grid)line(a,b,col);for(let o of faces){let {c,f,q,uv,shade}=o;path(q);ctx.fillStyle=c.color;ctx.fill();let im=getTex(c,f);for(let j=1;j<q.length-1;j++)tri(im,q[0],q[j],q[j+1],uv[0].map(x=>x*R),uv[j].map(x=>x*R),uv[j+1].map(x=>x*R));path(q);ctx.fillStyle='rgba(0,0,0,'+(1-shade)+')';ctx.fill()}}
+ let ids=selectedSet();
+ for(let o of faces){if(!ids.has(o.c.id))continue;let center={x:o.q.reduce((a,p)=>a+p.x,0)/o.q.length,y:o.q.reduce((a,p)=>a+p.y,0)/o.q.length};let hit=pick(center.x,center.y);if(hit&&hit.c.id!==o.c.id)continue;path(o.q);ctx.strokeStyle=tab==='paint'&&o.f===face?'#77e3ce':o.c.id===selected?'#c5b9ff':'#8f80dc';ctx.lineWidth=o.c.id===selected?1.8:1.2;ctx.stroke()}
+ drawGizmo();
+};
+fit=function(cs){let lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];for(let c of cs)for(let v of vertices(c))for(let i=0;i<3;i++){lo[i]=Math.min(lo[i],v[i]);hi[i]=Math.max(hi[i],v[i])}if(!Number.isFinite(lo[0]))return;cam.target=lo.map((x,i)=>(x+hi[i])/2);let radius=Math.max(1,Math.hypot(...sub(hi,lo))/2);cam.dist=clamp(radius*3.1,4,450);dirty=true};
+// Each overlay can be hidden independently; a permanent dock restores it.
+const windows=[['panel','Painel de edição',()=> $('panel')],['tools','Ferramentas',()=>document.querySelector('.overlay')],['view','Vistas rápidas',()=>document.querySelector('.views')],['zoom','Zoom',()=>document.querySelector('.zoomstack')],['scene','Controles da cena',()=>document.querySelector('.scenehead')],['selection','Barra de seleção',()=>document.querySelector('.selectionbar')],['top','Barra superior',()=>document.querySelector('.top')],['status','Barra de status',()=>document.querySelector('.status')]];
+let minimized=new Set(),dialogSuspended=false,cleanSnapshot=null;
+function applyWindows(){for(let [k,label,el] of windows)el().classList.toggle('v4hide',minimized.has(k));dirty=true;renderWindows()}
+function showWindow(k){minimized.delete(k);cleanSnapshot=null;applyWindows()}
+function renderWindows(){let menu=$('windowMenu');menu.replaceChildren();let h=document.createElement('div');h.className='heading';h.textContent='JANELAS E NAVEGAÇÃO';menu.append(h);
+ for(let [k,label] of windows){let b=document.createElement('button');b.textContent=(minimized.has(k)?'○ Mostrar ':'● Ocultar ')+label;b.onclick=()=>{minimized.has(k)?minimized.delete(k):minimized.add(k);cleanSnapshot=null;applyWindows()};menu.append(b)}
+ let row=document.createElement('div');row.className='row';let clean=document.createElement('button');clean.textContent=cleanSnapshot?'Restaurar UI':'Tela limpa';clean.onclick=()=>{if(cleanSnapshot){minimized=new Set(cleanSnapshot);cleanSnapshot=null}else{cleanSnapshot=new Set(minimized);minimized=new Set(windows.map(w=>w[0]))}applyWindows();menu.hidden=true};let all=document.createElement('button');all.textContent='Mostrar tudo';all.onclick=()=>{minimized.clear();cleanSnapshot=null;applyWindows();menu.hidden=true};row.append(clean,all);menu.append(row);
+ let label=document.createElement('label');label.className='sub';label.textContent='Sensibilidade da órbita';let slider=document.createElement('input');slider.type='range';slider.min='.35';slider.max='2';slider.step='.05';slider.value=navSensitivity;slider.oninput=()=>{navSensitivity=+slider.value;try{localStorage.setItem('aurebench-nav',String(navSensitivity))}catch(e){}};label.append(slider);menu.append(label);
+ let gpuLabel=document.createElement('p');gpuLabel.className='sub';gpuLabel.textContent=gpu?'Renderização GPU · WebGL':'Renderização Canvas 2D · compatibilidade';menu.append(gpuLabel);
+ if(dialogSuspended){let b=document.createElement('button');b.textContent='Retomar janela de diálogo';b.onclick=()=>{dialogSuspended=false;$('modal').hidden=false;menu.hidden=true};menu.append(b)}
+ let close=document.createElement('button');close.textContent='Fechar menu −';close.onclick=()=>menu.hidden=true;menu.append(close);
+}
+try{navSensitivity=clamp(Number(localStorage.getItem('aurebench-nav'))||1,.35,2)}catch(e){}
+$('windowDock').onclick=()=>{let m=$('windowMenu');m.hidden=!m.hidden;$('shapeMenu').hidden=true;if(!m.hidden)renderWindows()};
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#windowMenu,#windowDock'))$('windowMenu').hidden=true;if(!e.target.closest('#shapeMenu,#add'))$('shapeMenu').hidden=true});
+const v4SetPanel=setPanel;setPanel=function(open){if(open&&minimized.has('panel'))showWindow('panel');v4SetPanel(open)};
+let grip=$('panelGrip');grip.onpointerdown=e=>{grip.setPointerCapture(e.pointerId);let start=e.clientY,h=$('panel').getBoundingClientRect().height;grip.onpointermove=ev=>{if(!grip.hasPointerCapture(ev.pointerId))return;let max=Math.max(150,document.querySelector('.work').clientHeight-150);$('panel').style.setProperty('--panelH',clamp(h+start-ev.clientY,110,max)+'px')};grip.onpointerup=grip.onpointercancel=()=>{grip.onpointermove=null}};
+const minButton=document.createElement('button');minButton.id='modalMin';minButton.textContent='− Minimizar';$('modalTitle').before(minButton);minButton.onclick=()=>{$('modal').hidden=true;dialogSuspended=true;toast('Janela minimizada · retome em Janelas')};
+const v4Dialog=dialog;dialog=function(...args){dialogSuspended=false;v4Dialog(...args)};
+for(let container of [$('inspector'),$('paint'),$('anim'),$('objectSection')])for(let section of container.querySelectorAll(':scope > .section')){let title=section.querySelector(':scope > .heading');if(title){title.classList.add('foldTitle');title.tabIndex=0;title.setAttribute('role','button');title.setAttribute('aria-expanded','true');let fold=()=>{let f=title.classList.toggle('folded');title.setAttribute('aria-expanded',String(!f))};title.onclick=fold;title.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fold()}}}}
+// Fix section labels and preserve shortcuts after new tools.
+$('add').title='Adicionar forma';$('multi').title='Toque em vários objetos para selecionar';
+const oldOpen=$('file').onchange;$('file').onchange=async()=>{selectionIds.clear();await oldOpen()};
+$('windowMenu').hidden=true;renderWindows();
 
 try{let s=localStorage.getItem('aurenix-block-v1');if(s){let o=JSON.parse(s);model=validate(o.model);selected=model.cubes.some(c=>c.id===o.selected)?o.selected:model.cubes[0]?.id||null;refresh()}else fresh()}catch(e){fresh()}
 </script></body></html>
