@@ -46,7 +46,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: AureBench-V11.2-APK
+          name: AureBench-V11.3-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
@@ -54,7 +54,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          grep -q 'AUREBENCH<span class="ver"> 11.2' index.html
-          cp android/app/build/outputs/apk/debug/app-debug.apk AureBench-V11.2.apk
-          gh release view v11.2 >/dev/null 2>&1 || gh release create v11.2 --title "AureBench V11.2" --notes "APK de teste Android. Editor offline." --target "$GITHUB_SHA"
-          gh release upload v11.2 AureBench-V11.2.apk --clobber
+          grep -q 'AUREBENCH<span class="ver"> 11.3' index.html
+          cp android/app/build/outputs/apk/debug/app-debug.apk AureBench-V11.3.apk
+          gh release view v11.3 >/dev/null 2>&1 || gh release create v11.3 --title "AureBench V11.3" --notes "APK de teste Android. Editor offline." --target "$GITHUB_SHA"
+          gh release upload v11.3 AureBench-V11.3.apk --clobber
