@@ -108,7 +108,7 @@ function pngLoad(data){
  };im.onerror=()=>reject(Error('Não foi possível ler a textura'));im.src=data;});
  pngPending.set(data,promise);promise.then(()=>pngPending.delete(data),()=>pngPending.delete(data));return promise;
 }
-function pngStore(c,f,a){const data=a.toDataURL('image/png');(c.png ||= Array(6).fill(null))[f]=data;pngCache.set(data,a);cache.delete(c.id)}
+function pngStore(c,f,a){const before=pngData(c,f),data=a.toDataURL('image/png');(c.png ||= Array(6).fill(null))[f]=data;pngCache.set(data,a);cache.delete(c.id);if(before&&before!==data&&!model.cubes.some(x=>x.png?.includes(before)))pngCache.delete(before)}
 function pngRemove(c,f){if(c.png)c.png[f]=null;cache.delete(c.id)}
 getTex=function(c,f){
  const data=pngData(c,f);if(!data)return pngBaseGet(c,f);
@@ -190,7 +190,7 @@ $$('[data-file]').filter(b=>['bb','obj','glb','png'].includes(b.dataset.file)).f
  }catch(e){toast('Falha ao carregar textura: '+e.message)}};
 });
 let pngSaveWarn=false;
-change=function(){dirty=true;updateStats();try{localStorage.setItem('aurenix-block-v1',state());pngSaveWarn=false}catch(e){$('status').textContent='Limite de armazenamento · salve o JSON';if(!pngSaveWarn){pngSaveWarn=true;toast('Armazenamento cheio: salve o projeto em JSON')}}};
+change=function(){dirty=true;updateStats();const live=new Set(model.cubes.flatMap(c=>(c.png||[]).filter(Boolean)));for(const key of pngCache.keys())if(!live.has(key))pngCache.delete(key);try{localStorage.setItem('aurenix-block-v1',state());pngSaveWarn=false}catch(e){$('status').textContent='Limite de armazenamento · salve o JSON';if(!pngSaveWarn){pngSaveWarn=true;toast('Armazenamento cheio: salve o projeto em JSON')}}};
 
 try{let s=localStorage.getItem('aurenix-block-v1');if(s){let o=JSON.parse(s);model=validate(o.model);selected=model.cubes.some(c=>c.id===o.selected)?o.selected:model.cubes[0]?.id||null;refresh()}else fresh()}catch(e){fresh()}
 </script></body></html>
