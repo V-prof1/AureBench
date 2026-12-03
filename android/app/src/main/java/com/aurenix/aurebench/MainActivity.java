@@ -9,6 +9,8 @@ import android.graphics.Color;
 import android.util.Base64;
 import android.webkit.*;
 import android.widget.Toast;
+import android.widget.FrameLayout;
+import android.view.ViewGroup;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -27,10 +29,25 @@ public class MainActivity extends Activity {
     @Override public void onCreate(Bundle b){
         super.onCreate(b);
         getWindow().setStatusBarColor(Color.rgb(16,17,21));getWindow().setNavigationBarColor(Color.rgb(16,17,21));
-        if(Build.VERSION.SDK_INT>=30){getWindow().setDecorFitsSystemWindows(false);}
+        // Keep system bars outside the actual WebView viewport, including Android 15 edge-to-edge.
+        FrameLayout root=new FrameLayout(this);
+        root.setBackgroundColor(Color.rgb(16,17,21));
         web=new WebView(this);
-        if(Build.VERSION.SDK_INT>=30){web.setOnApplyWindowInsetsListener((v,insets)->{android.graphics.Insets i=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(i.left,i.top,i.right,i.bottom);return insets;});}
-        setContentView(web);
+        web.setBackgroundColor(Color.rgb(16,17,21));
+        root.addView(web,new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.MATCH_PARENT));
+        if(Build.VERSION.SDK_INT>=30){
+            getWindow().setDecorFitsSystemWindows(false);
+            root.setOnApplyWindowInsetsListener((v,insets)->{
+                android.graphics.Insets bars=insets.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
+                android.graphics.Insets ime=insets.getInsets(WindowInsets.Type.ime());
+                v.setPadding(bars.left,bars.top,bars.right,Math.max(bars.bottom,ime.bottom));
+                return WindowInsets.CONSUMED;
+            });
+        }else{
+            root.setFitsSystemWindows(true);
+        }
+        setContentView(root);
+        root.post(root::requestApplyInsets);
         WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(true);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);s.setSupportZoom(false);
         WebViewAssetLoader loader=new WebViewAssetLoader.Builder().addPathHandler("/assets/",new WebViewAssetLoader.AssetsPathHandler(this)).build();
         web.setWebViewClient(new WebViewClient(){
