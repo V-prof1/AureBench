@@ -2,7 +2,7 @@
 
 Editor 3D low-poly mobile-first, inspirado no fluxo de trabalho de editores de modelos por blocos.
 
-## V11.1 — Ajuste de faces e precisão
+## V11.2 — Manipulação direta no celular
 
 Abra `index.html` em um navegador moderno. O editor é autocontido e não precisa de bibliotecas externas. O WebGL é usado quando disponível, com fallback Canvas 2D.
 
@@ -31,8 +31,8 @@ Abra `index.html` em um navegador moderno. O editor é autocontido e não precis
 - **Malha V11**: converta primitivas em malhas trianguladas com atlas de textura. Selecione vértices, arestas ou faces no viewport e desloque numericamente em coordenadas locais; vértices coincidentes se movem juntos. Exclua faces triangulares. Bloqueio de transformações por objeto. Busca por nome no outliner.
 - **Desempenho**: índice espacial de seleção, contorno simplificado em malhas grandes, resolução ajustável e atualização de prévias por frame efetivo.
 
-- **Precisão V11.1**: quatro passos de movimento e grade (1, 1/4, 1/16 e 1/64). No modo Mover ou Escala, a barra Precisão oferece ajustes incrementais X/Y/Z. A grade exibe subdivisões menores conforme o zoom aumenta, evitando excesso de linhas.
-- **Faces V11.1**: selecione um cubo e toque em Faces. Escolha uma das seis faces pelo seletor ou toque na superfície; arraste a alça ou use −/＋. A face oposta permanece fixa inclusive com rotação e pivô deslocado. A ferramenta trabalha sobre cubos em repouso; para outras formas use a edição de componentes.
+- **Precisão V11.2**: seletor compacto de passo na barra inferior (1, 1/4, 1/16 e 1/64). Os níveis preciso e micro reduzem também a sensibilidade do arrasto. Botão ± abre os ajustes incrementais opcionais; a barra permanece fechada por padrão. A grade mostra subdivisões menores conforme o zoom aumenta.
+- **Faces V11.2**: ative Faces e arraste diretamente qualquer superfície visível do cubo ou sua alça. O lado oposto permanece fixo. Arraste fora do cubo para orbitar, use dois dedos para navegar e gire a câmera para acessar faces ocultas. Em vista frontal, arraste para cima para expandir e para baixo para retrair. A ferramenta trabalha com cubos em repouso; para outras formas, utilize a edição de componentes.
 
 ### Formatos e limitações
 - AURE / JSON: projeto editável, com grupos, pivôs, referências, texturas, clipes e materiais. AURE usa JSON internamente.
@@ -53,8 +53,8 @@ Abra `index.html` para usar o editor. Para instalação PWA, configure GitHub Pa
 ### Android APK
 O diretório `android/` contém um app WebView offline com os arquivos do editor empacotados. O seletor de arquivos Android permite abrir recursos e salvar exportações pelo seletor de documentos. O app não necessita de permissão de internet.
 
-Na aba Actions, abra o workflow **Android APK**, execute Run workflow se necessário e, após sucesso, baixe o artifact `AureBench-V11.1-APK` e extraia `app-debug.apk`. É um APK de teste, assinado com chave debug, não uma versão publicada na Play Store. Build local: JDK 17, Gradle 8.9, SDK Android 35, `gradle -p android :app:assembleDebug`.
+Na aba Actions, abra o workflow **Android APK**, execute Run workflow se necessário e, após sucesso, baixe o artifact `AureBench-V11.2-APK` e extraia `app-debug.apk`. É um APK de teste, assinado com chave debug, não uma versão publicada na Play Store. Build local: JDK 17, Gradle 8.9, SDK Android 35, `gradle -p android :app:assembleDebug`.
 
 Não apague dados do app/navegador sem exportar projetos. A instalação PWA, o armazenamento e a compilação Android dependem do ambiente e devem ser testados no dispositivo.
 
-O workflow Android APK verifica a sintaxe JavaScript e executa um teste de regressão em Chrome com viewport mobile antes de publicar o APK. Download (somente quando a release estiver disponível): https://github.com/V-prof1/AureBench/releases/download/v11.1/AureBench-V11.1.apk
+O workflow Android APK verifica a sintaxe JavaScript e executa um teste de regressão em Chrome com viewport mobile antes de publicar o APK. Download (somente quando a release estiver disponível): https://github.com/V-prof1/AureBench/releases/download/v11.2/AureBench-V11.2.apk
