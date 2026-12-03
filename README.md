@@ -2,7 +2,7 @@
 
 Editor 3D low-poly mobile-first, inspirado no fluxo de trabalho de editores de modelos por blocos.
 
-## V7 — Animação avançada
+## V9 — Materiais, iluminação e renderização
 
 Abra `index.html` em um navegador moderno. O editor é autocontido e não precisa de bibliotecas externas. O WebGL é usado quando disponível, com fallback Canvas 2D.
 
@@ -18,10 +18,18 @@ Abra `index.html` em um navegador moderno. O editor é autocontido e não precis
 - **Rig**: crie ossos raiz e filhos (até 128), organize a hierarquia, defina posição/rotação local e comprimento, vincule peças ao osso, alterne entre repouso e pose. Toque nos ossos para selecionar; use a barra Rig para arrastar e mover/girar no eixo escolhido. Há um esqueleto humanoide e um personagem de exemplo com peças já vinculadas. Navegue pelos frames e salve poses no próprio painel. O menu Janelas permite ocultar a barra Rig.
 - **Animar**: até 32 clipes independentes, 1–120 FPS, duração de até 720 frames por clipe, reprodução em loop/uma vez/vai e volta e velocidade de prévia ajustável. Timeline interativa, chaves completas ou por seleção, copiar/colar/mover/duplicar/excluir, espelhamento X relativo ao repouso (pares de nomes .E/.D ou _L/_R), Onion Skin em contornos, seis modos de interpolação incluindo Bezier editável, biblioteca de até 64 poses e mistura de poses. A barra de animação pode ser minimizada em Janelas.
 
+- **Cena**: materiais por objeto com tonalidade, metallic, roughness, emissão, transparência Blend/Mask/Opaque, recorte alfa, dupla face e material sem iluminação. Presets de metal, vidro e neon. Aplique o material à seleção múltipla.
+- **Iluminação**: intensidade e direção da luz principal, preenchimento colorido, luz ambiente e fundos sólido/gradiente. Presets Estúdio, Pôr do sol e Neon.
+- **Render**: PNG limpo da câmera e pose atuais, sem interface/seleção/ossos/referência. Fundo transparente ou da cena, grade opcional, formatos 1:1, 16:9, 9:16 ou viewport e escala até 3× (limites de 4096 px por lado e 8 MP). Barra Cena minimizável em Janelas.
+- **Importação V8**: GLB/glTF 2.0, OBJ com MTL e imagens locais, BBMODEL compatível com cubos. Importação estática, substituindo ou adicionando à cena. Selecione os arquivos auxiliares junto do modelo; limites de 80 MB, 10 mil triângulos por importação, 24 mil no projeto e 300 objetos.
+
 ### Formatos e limitações
-- JSON: projeto editável, com grupos, pivôs, referências e texturas.
-- GLB: malhas, texturas RGBA, hierarquia de nós articulados e múltiplos clipes nomeados de animação de ossos e peças, com FPS próprio. Curvas não lineares são aproximadas por amostragem; Step puro usa interpolação STEP. Modos de repetição e velocidade da prévia são configurações do editor, não propriedades do GLB. OBJ/MTL também inclui o mapa de opacidade, cuja interpretação depende do importador.
-- OBJ + MTL + PNG (ZIP): geometria estática.
+- AURE / JSON: projeto editável, com grupos, pivôs, referências, texturas, clipes e materiais. AURE usa JSON internamente.
+- GLB / glTF (autocontido): materiais PBR escalares e KHR_materials_unlit, malhas, texturas RGBA, hierarquia de nós articulados e múltiplos clipes nomeados de animação de ossos e peças, com FPS próprio. Curvas não lineares são aproximadas por amostragem; Step puro usa interpolação STEP. Modos de repetição e velocidade da prévia são configurações do editor, não propriedades do GLB. OBJ/MTL também inclui o mapa de opacidade, cuja interpretação depende do importador.
+- OBJ + MTL + PNG (ZIP): geometria estática e parâmetros MTL aproximados.
+- Minecraft Bedrock: ZIP de geometria estática de cubos e PNG, sem rig nem formas não cúbicas.
+- A importação glTF preserva fatores escalares do material, mas não importa normal map, mapas de metallic/roughness, oclusão, mapas emissivos, skinning ou animações. Malhas importadas são editáveis como objetos inteiros, não por vértice. UVs repetidos fora de 0–1 são limitados às bordas.
+- O shader WebGL usa iluminação plana aproximada, sem reflexos físicos, refração, sombras projetadas, HDRI ou bloom. Canvas 2D utiliza texturas de prévia reduzidas a até 512 px por lado. Iluminação e fundo são configurações de visualização, não luzes exportadas no GLB. BBMODEL/Bedrock não preservam os materiais PBR.
 - BBMODEL: cubos comuns com texturas e grupos; formas não cúbicas e objetos espelhados devem ser exportados como GLB/OBJ.
 - Grupos são organizacionais. O rig usa vinculação rígida de cada peça a um osso, sem pesos por vértice, skinning deformável ou IK. As animações dos ossos impedem alterações estruturais de repouso até a remoção das respectivas chaves. O OBJ exporta geometria estática em repouso; BBMODEL não exporta projetos com ossos nesta versão.  Espelhamento cria cópias independentes. Escala não uniforme em grupos rotacionados não representa cisalhamento.
 - Referências são imagens 2D de fundo, não planos posicionados no espaço 3D.
