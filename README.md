@@ -2,7 +2,7 @@
 
 Editor 3D low-poly mobile-first, inspirado no fluxo de trabalho de editores de modelos por blocos.
 
-## V4
+## V5 — UV e pintura
 
 Abra `index.html` em um navegador moderno. O editor é autocontido e não precisa de bibliotecas externas. O WebGL é usado quando disponível, com fallback Canvas 2D.
 
@@ -14,18 +14,18 @@ Abra `index.html` em um navegador moderno. O editor é autocontido e não precis
 - **Modelo > Objetos**: seleção múltipla, grupos recolhíveis, espelhamento X/Y/Z e referências de imagem.
 - **Modelo > Propriedades**: transformações e pivô local. O pivô é expresso como proporção do tamanho; 0 é o centro e -0,5 em Y é a base.
 - **Janelas**: oculte ou restaure cada painel/barra, ative Tela limpa e ajuste a sensibilidade da órbita. Arraste a alça superior do painel no celular para redimensionar sua altura.
-- **Pintura**: pixel art por face, importação de PNG de até 256 × 256 e atlas.
+- **Pintura**: abas Pincel, UV e Texturas. Crie ou importe PNGs até 2048 px, pinte na prévia ou diretamente no modelo 3D, use lápis, borracha, balde, conta-gotas, tamanho, opacidade e simetria UV. Duas camadas por face (imagem-base e detalhes). A biblioteca aceita PNGs retangulares e permite reutilizá-los. Editor UV com região arrastável, redimensionamento, rotação, espelhamento e mapa em cruz para cubos. Dois dedos controlam a câmera no modo de pintura 3D. A barra de pintura pode ser ocultada em Janelas.
 - **Animar**: keyframes de posição, rotação e escala a 24 FPS.
 
 ### Formatos e limitações
 - JSON: projeto editável, com grupos, pivôs, referências e texturas.
-- GLB: malhas, texturas e animações de transformação.
+- GLB: malhas, texturas RGBA e animações de transformação. OBJ/MTL também inclui o mapa de opacidade, cuja interpretação depende do importador.
 - OBJ + MTL + PNG (ZIP): geometria estática.
 - BBMODEL: cubos comuns com texturas e grupos; formas não cúbicas e objetos espelhados devem ser exportados como GLB/OBJ.
 - Grupos são organizacionais, não esqueletos. Espelhamento cria cópias independentes. Escala não uniforme em grupos rotacionados não representa cisalhamento.
 - Referências são imagens 2D de fundo, não planos posicionados no espaço 3D.
-- Formas curvas são low-poly e usam os seis slots de textura; edição individual de vértices/UV avançado ainda não está disponível.
-- O armazenamento local é limitado pelo navegador. Exporte JSON regularmente para preservar projetos com muitas texturas.
+- Formas curvas são low-poly e usam seis slots de textura. UV é por região de cada slot, não por vértice. A exportação incorpora as regiões e camadas em um atlas de até 4096 px, podendo reduzir a resolução das faces em projetos grandes. A simetria de pintura atua na textura da face, não na malha inteira.
+- O armazenamento local é limitado pelo navegador, especialmente para texturas 2048 px. Transparência parcial pode ter limitações de ordenação em superfícies sobrepostas. Exporte JSON regularmente para preservar projetos com muitas texturas.
 
 ### Executar
 Baixe e abra `index.html`. Para hospedar, configure GitHub Pages na branch `main`, pasta raiz.
