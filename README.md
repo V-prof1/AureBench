@@ -2,7 +2,7 @@
 
 Editor 3D low-poly mobile-first, inspirado no fluxo de trabalho de editores de modelos por blocos.
 
-## V9 — Materiais, iluminação e renderização
+## V10 — Projetos locais, PWA e Android
 
 Abra `index.html` em um navegador moderno. O editor é autocontido e não precisa de bibliotecas externas. O WebGL é usado quando disponível, com fallback Canvas 2D.
 
@@ -23,6 +23,10 @@ Abra `index.html` em um navegador moderno. O editor é autocontido e não precis
 - **Render**: PNG limpo da câmera e pose atuais, sem interface/seleção/ossos/referência. Fundo transparente ou da cena, grade opcional, formatos 1:1, 16:9, 9:16 ou viewport e escala até 3× (limites de 4096 px por lado e 8 MP). Barra Cena minimizável em Janelas.
 - **Importação V8**: GLB/glTF 2.0, OBJ com MTL e imagens locais, BBMODEL compatível com cubos. Importação estática, substituindo ou adicionando à cena. Selecione os arquivos auxiliares junto do modelo; limites de 80 MB, 10 mil triângulos por importação, 24 mil no projeto e 300 objetos.
 
+- **Projetos**: biblioteca local IndexedDB com criação, abertura, duplicação, busca, exclusão e exportação AURE. Salvamento automático após alterações; projeto ativo recuperado ao reabrir. A biblioteca é por dispositivo/origem e não sincroniza na nuvem.
+- **Extensões**: presets de materiais e iluminação (.aurepreset), compartilháveis e importáveis; não executam JavaScript de terceiros.
+- **PWA**: manifesto e service worker para instalação em navegador compatível, em hospedagem HTTPS. A primeira abertura precisa de internet; depois o editor pode abrir offline enquanto o cache estiver disponível.
+
 ### Formatos e limitações
 - AURE / JSON: projeto editável, com grupos, pivôs, referências, texturas, clipes e materiais. AURE usa JSON internamente.
 - GLB / glTF (autocontido): materiais PBR escalares e KHR_materials_unlit, malhas, texturas RGBA, hierarquia de nós articulados e múltiplos clipes nomeados de animação de ossos e peças, com FPS próprio. Curvas não lineares são aproximadas por amostragem; Step puro usa interpolação STEP. Modos de repetição e velocidade da prévia são configurações do editor, não propriedades do GLB. OBJ/MTL também inclui o mapa de opacidade, cuja interpretação depende do importador.
@@ -37,4 +41,11 @@ Abra `index.html` em um navegador moderno. O editor é autocontido e não precis
 - Poses editadas são prévias até salvar um keyframe. A biblioteca e os clipes são armazenados no JSON do projeto. A simetria é relativa à pose de repouso e funciona melhor com rigs simétricos e nomes pareados. O Onion Skin é uma sobreposição de contornos quando a reprodução está pausada. O armazenamento local é limitado pelo navegador, especialmente para texturas 2048 px. Transparência parcial pode ter limitações de ordenação em superfícies sobrepostas. Exporte JSON regularmente para preservar projetos com muitas texturas.
 
 ### Executar
-Baixe e abra `index.html`. Para hospedar, configure GitHub Pages na branch `main`, pasta raiz.
+Abra `index.html` para usar o editor. Para instalação PWA, configure GitHub Pages na branch `main`, pasta raiz, acesse a página HTTPS e use Projetos > Instalar app (ou o menu do navegador).
+
+### Android APK
+O diretório `android/` contém um app WebView offline com os arquivos do editor empacotados. O seletor de arquivos Android permite abrir recursos e salvar exportações pelo seletor de documentos. O app não necessita de permissão de internet.
+
+Na aba Actions, abra o workflow **Android APK**, execute Run workflow se necessário e, após sucesso, baixe o artifact `AureBench-V10-APK` e extraia `app-debug.apk`. É um APK de teste, assinado com chave debug, não uma versão publicada na Play Store. Build local: JDK 17, Gradle 8.9, SDK Android 35, `gradle -p android :app:assembleDebug`.
+
+Não apague dados do app/navegador sem exportar projetos. A instalação PWA, o armazenamento e a compilação Android dependem do ambiente e devem ser testados no dispositivo.
