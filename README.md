@@ -2,7 +2,7 @@
 
 Editor 3D low-poly mobile-first, inspirado no fluxo de trabalho de editores de modelos por blocos.
 
-## V11.2 — Manipulação direta no celular
+## V11.3 — Correções de câmera, grade e interface Android
 
 Abra `index.html` em um navegador moderno. O editor é autocontido e não precisa de bibliotecas externas. O WebGL é usado quando disponível, com fallback Canvas 2D.
 
@@ -34,6 +34,8 @@ Abra `index.html` em um navegador moderno. O editor é autocontido e não precis
 - **Precisão V11.2**: seletor compacto de passo na barra inferior (1, 1/4, 1/16 e 1/64). Os níveis preciso e micro reduzem também a sensibilidade do arrasto. Botão ± abre os ajustes incrementais opcionais; a barra permanece fechada por padrão. A grade mostra subdivisões menores conforme o zoom aumenta.
 - **Faces V11.2**: ative Faces e arraste diretamente qualquer superfície visível do cubo ou sua alça. O lado oposto permanece fixo. Arraste fora do cubo para orbitar, use dois dedos para navegar e gire a câmera para acessar faces ocultas. Em vista frontal, arraste para cima para expandir e para baixo para retrair. A ferramenta trabalha com cubos em repouso; para outras formas, utilize a edição de componentes.
 
+- **V11.3**: ao excluir todos os objetos, a câmera volta à perspectiva padrão. A primeira forma criada é enquadrada automaticamente. A grade é desenhada atrás dos objetos opacos; a geometria é recortada corretamente no plano próximo da câmera. Lista de objetos acima dos ajustes avançados, seções de simetria e referências recolhidas, vistas adicionais traseira/esquerda/base. Android usa um contêiner nativo que reserva as margens das barras do sistema.
+
 ### Formatos e limitações
 - AURE / JSON: projeto editável, com grupos, pivôs, referências, texturas, clipes e materiais. AURE usa JSON internamente.
 - GLB / glTF (autocontido): materiais PBR escalares e KHR_materials_unlit, malhas, texturas RGBA, hierarquia de nós articulados e múltiplos clipes nomeados de animação de ossos e peças, com FPS próprio. Curvas não lineares são aproximadas por amostragem; Step puro usa interpolação STEP. Modos de repetição e velocidade da prévia são configurações do editor, não propriedades do GLB. OBJ/MTL também inclui o mapa de opacidade, cuja interpretação depende do importador.
@@ -53,8 +55,8 @@ Abra `index.html` para usar o editor. Para instalação PWA, configure GitHub Pa
 ### Android APK
 O diretório `android/` contém um app WebView offline com os arquivos do editor empacotados. O seletor de arquivos Android permite abrir recursos e salvar exportações pelo seletor de documentos. O app não necessita de permissão de internet.
 
-Na aba Actions, abra o workflow **Android APK**, execute Run workflow se necessário e, após sucesso, baixe o artifact `AureBench-V11.2-APK` e extraia `app-debug.apk`. É um APK de teste, assinado com chave debug, não uma versão publicada na Play Store. Build local: JDK 17, Gradle 8.9, SDK Android 35, `gradle -p android :app:assembleDebug`.
+Na aba Actions, abra o workflow **Android APK**, execute Run workflow se necessário e, após sucesso, baixe o artifact `AureBench-V11.3-APK` e extraia `app-debug.apk`. É um APK de teste, assinado com chave debug, não uma versão publicada na Play Store. Build local: JDK 17, Gradle 8.9, SDK Android 35, `gradle -p android :app:assembleDebug`.
 
 Não apague dados do app/navegador sem exportar projetos. A instalação PWA, o armazenamento e a compilação Android dependem do ambiente e devem ser testados no dispositivo.
 
-O workflow Android APK verifica a sintaxe JavaScript e executa um teste de regressão em Chrome com viewport mobile antes de publicar o APK. Download (somente quando a release estiver disponível): https://github.com/V-prof1/AureBench/releases/download/v11.2/AureBench-V11.2.apk
+O workflow Android APK verifica a sintaxe JavaScript e executa um teste de regressão em Chrome com viewport mobile antes de publicar o APK. Download (somente quando a release estiver disponível): https://github.com/V-prof1/AureBench/releases/download/v11.3/AureBench-V11.3.apk
