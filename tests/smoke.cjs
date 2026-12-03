@@ -7,7 +7,7 @@ try{
 browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']});
 const page=await browser.newPage({viewport:{width:393,height:873},deviceScaleFactor:2,hasTouch:true,isMobile:true});let errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&m.text().includes('AureBench render'))errors.push(m.text())});
 await page.goto('http://127.0.0.1:'+server.address().port+'/index.html');await page.waitForFunction(()=>typeof projectReady10!=='undefined'&&projectReady10,{timeout:15000});await page.waitForFunction(()=>typeof model!=='undefined'&&model.cubes.length===1);
-assert.equal(await page.locator('.ver').textContent(),' 11.2');
+assert.equal(await page.locator('.ver').textContent(),' 11.3');
 await page.evaluate(()=>{document.querySelector('[data-tab="model"]').click();setPanel(true);setSub('properties')});
 await page.locator('#panelFloat11').click();assert.equal(await page.locator('#panel').evaluate(e=>e.classList.contains('float11')),true);
 await page.locator('#panelMin11').click();assert.equal(await page.locator('#panel').evaluate(e=>e.classList.contains('collapsed')),true);
@@ -28,6 +28,13 @@ await page.evaluate(()=>{resetLayout11();setPanel(false)});
 await page.waitForTimeout(300);
 assert.deepEqual(errors,[]);
 await page.evaluate(()=>saveLocal10());await page.reload();await page.waitForFunction(()=>projectReady10&&model.cubes.length===2);
+assert.deepEqual(errors,[]);
+await page.setViewportSize({width:873,height:393});
+await page.evaluate(()=>{setPanel(true);setSub('objects');setTool('orbit');cam.dist=.4;cam.pitch=-1.4;cam.target=[100,100,100];multiMode=true;selectionIds=new Set(model.cubes.map(c=>c.id));document.getElementById('delete').click();if(model.cubes.length!==0)throw Error('Could not empty scene');newShape('cube')});
+await page.waitForTimeout(350);
+let scene=await page.evaluate(()=>{camera();let c=current(),ps=vertices(c).map(project);return {count:model.cubes.length,size:c.s,center:c.p,tool,ortho:cam.ortho,pitch:cam.pitch,fit:ps.every(p=>p&&p.x>W*.08&&p.x<W*.92&&p.y>H*.08&&p.y<H*.92),objectOrder:document.getElementById('objects').compareDocumentPosition(document.getElementById('advanced14'))&Node.DOCUMENT_POSITION_FOLLOWING,advancedClosed:!document.getElementById('advanced14').open,refClosed:!document.getElementById('refs14').open,refHidden:document.getElementById('refOpacity').parentElement.hidden}});
+assert.equal(scene.count,1);assert.deepEqual(scene.size,[4,4,4]);assert.deepEqual(scene.center,[0,2,0]);assert.equal(scene.tool,'orbit');assert.equal(scene.ortho,false);assert.equal(scene.pitch,.48);assert.ok(scene.fit,'New cube fits landscape viewport');assert.ok(scene.objectOrder);assert.ok(scene.advancedClosed&&scene.refClosed&&scene.refHidden);
+await page.evaluate(()=>{camera();let a=add(cp,mul(forward,.03)),b=add(cp,mul(forward,.3)),c=add(b,right),f=clipFace14([a,b,c],[[0,0],[1,0],[0,1]]);if(f.v.length!==4||f.v.some(v=>dot(sub(v,cp),forward)<.08))throw Error('Near plane clip failed')});
 assert.deepEqual(errors,[]);
 console.log('PASS: mobile initialization, floating/minimizing/docking, geometry, undo/redo, mesh conversion, workspace tabs and project persistence');
 }finally{if(browser)await browser.close();server.close()}
