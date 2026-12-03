@@ -2,7 +2,7 @@
 
 Editor 3D low-poly mobile-first, inspirado no fluxo de trabalho de editores de modelos por blocos.
 
-## V10 — Projetos locais, PWA e Android
+## V11 — Mobile Workspace e estabilidade
 
 Abra `index.html` em um navegador moderno. O editor é autocontido e não precisa de bibliotecas externas. O WebGL é usado quando disponível, com fallback Canvas 2D.
 
@@ -27,12 +27,16 @@ Abra `index.html` em um navegador moderno. O editor é autocontido e não precis
 - **Extensões**: presets de materiais e iluminação (.aurepreset), compartilháveis e importáveis; não executam JavaScript de terceiros.
 - **PWA**: manifesto e service worker para instalação em navegador compatível, em hospedagem HTTPS. A primeira abertura precisa de internet; depois o editor pode abrir offline enquanto o cache estiver disponível.
 
+- **Workspace V11**: painel principal acoplável/flutuante, mova pela alça ⠿ e redimensione no canto inferior direito. Barras de ferramentas, vistas, zoom, pintura, rig, animação e cena têm alças independentes. Toque duplo na alça restaura a posição. Menu Janelas permite minimizar, ocultar, restaurar o layout e escolher qualidade de viewport 1×, 1,5× ou 2×. A posição fica salva localmente. Diálogos podem ser arrastados pelo título.
+- **Malha V11**: converta primitivas em malhas trianguladas com atlas de textura. Selecione vértices, arestas ou faces no viewport e desloque numericamente em coordenadas locais; vértices coincidentes se movem juntos. Exclua faces triangulares. Bloqueio de transformações por objeto. Busca por nome no outliner.
+- **Desempenho**: índice espacial de seleção, contorno simplificado em malhas grandes, resolução ajustável e atualização de prévias por frame efetivo.
+
 ### Formatos e limitações
 - AURE / JSON: projeto editável, com grupos, pivôs, referências, texturas, clipes e materiais. AURE usa JSON internamente.
 - GLB / glTF (autocontido): materiais PBR escalares e KHR_materials_unlit, malhas, texturas RGBA, hierarquia de nós articulados e múltiplos clipes nomeados de animação de ossos e peças, com FPS próprio. Curvas não lineares são aproximadas por amostragem; Step puro usa interpolação STEP. Modos de repetição e velocidade da prévia são configurações do editor, não propriedades do GLB. OBJ/MTL também inclui o mapa de opacidade, cuja interpretação depende do importador.
 - OBJ + MTL + PNG (ZIP): geometria estática e parâmetros MTL aproximados.
 - Minecraft Bedrock: ZIP de geometria estática de cubos e PNG, sem rig nem formas não cúbicas.
-- A importação glTF preserva fatores escalares do material, mas não importa normal map, mapas de metallic/roughness, oclusão, mapas emissivos, skinning ou animações. Malhas importadas são editáveis como objetos inteiros, não por vértice. UVs repetidos fora de 0–1 são limitados às bordas.
+- A importação glTF preserva fatores escalares do material, mas não importa normal map, mapas de metallic/roughness, oclusão, mapas emissivos, skinning ou animações. Malhas importadas e convertidas permitem edição básica de vértices, arestas e faces triangulares. Não há extrusão, corte, subdivisão ou edição topológica avançada. UVs repetidos fora de 0–1 são limitados às bordas.
 - O shader WebGL usa iluminação plana aproximada, sem reflexos físicos, refração, sombras projetadas, HDRI ou bloom. Canvas 2D utiliza texturas de prévia reduzidas a até 512 px por lado. Iluminação e fundo são configurações de visualização, não luzes exportadas no GLB. BBMODEL/Bedrock não preservam os materiais PBR.
 - BBMODEL: cubos comuns com texturas e grupos; formas não cúbicas e objetos espelhados devem ser exportados como GLB/OBJ.
 - Grupos são organizacionais. O rig usa vinculação rígida de cada peça a um osso, sem pesos por vértice, skinning deformável ou IK. As animações dos ossos impedem alterações estruturais de repouso até a remoção das respectivas chaves. O OBJ exporta geometria estática em repouso; BBMODEL não exporta projetos com ossos nesta versão.  Espelhamento cria cópias independentes. Escala não uniforme em grupos rotacionados não representa cisalhamento.
@@ -46,6 +50,8 @@ Abra `index.html` para usar o editor. Para instalação PWA, configure GitHub Pa
 ### Android APK
 O diretório `android/` contém um app WebView offline com os arquivos do editor empacotados. O seletor de arquivos Android permite abrir recursos e salvar exportações pelo seletor de documentos. O app não necessita de permissão de internet.
 
-Na aba Actions, abra o workflow **Android APK**, execute Run workflow se necessário e, após sucesso, baixe o artifact `AureBench-V10-APK` e extraia `app-debug.apk`. É um APK de teste, assinado com chave debug, não uma versão publicada na Play Store. Build local: JDK 17, Gradle 8.9, SDK Android 35, `gradle -p android :app:assembleDebug`.
+Na aba Actions, abra o workflow **Android APK**, execute Run workflow se necessário e, após sucesso, baixe o artifact `AureBench-V11-APK` e extraia `app-debug.apk`. É um APK de teste, assinado com chave debug, não uma versão publicada na Play Store. Build local: JDK 17, Gradle 8.9, SDK Android 35, `gradle -p android :app:assembleDebug`.
 
 Não apague dados do app/navegador sem exportar projetos. A instalação PWA, o armazenamento e a compilação Android dependem do ambiente e devem ser testados no dispositivo.
+
+O workflow Android APK verifica a sintaxe JavaScript e executa um teste de regressão em Chrome com viewport mobile antes de publicar o APK. Download (somente quando a release estiver disponível): https://github.com/V-prof1/AureBench/releases/download/v11.0/AureBench-V11.apk
